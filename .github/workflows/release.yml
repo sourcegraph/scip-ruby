@@ -90,6 +90,9 @@ jobs:
     name: 'Create release'
     needs: build-and-upload-artifacts
     runs-on: 'ubuntu-22.04'
+    permissions:
+      contents: write # gh release create/upload
+      id-token: write # RubyGems trusted publishing
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Create Release
@@ -114,8 +117,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # There is also publish-manual.yml in case that is needed for some reason.
+      # Both workflows are registered as RubyGems trusted publishers for
+      # scip-ruby and scip-ruby-debug, so no API key is stored in the repo.
+      - name: 'Configure RubyGems credentials'
+        uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
       - name: 'Publish gems'
         run: |
           for g in ./release-artifacts/**.gem; do
-            GEM_HOST_API_KEY=${{ secrets.RUBYGEMS_API_KEY }} gem push "$g"
+            gem push "$g"
           done
